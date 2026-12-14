@@ -1,0 +1,15 @@
+'use client';
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { ShoppingBag } from "lucide-react";
+import { demoProducts } from "@/lib/demo-products";
+import { supabase } from "@/lib/supabase";
+import { useStore } from "@/components/store-provider";
+import type { Product } from "@/lib/types";
+export default function ProductPage(){
+ const params=useParams<{slug:string}>(); const [product,setProduct]=useState<Product|null>(demoProducts.find(p=>p.slug===params.slug)||null); const [size,setSize]=useState(""); const [color,setColor]=useState(""); const [message,setMessage]=useState(""); const {addToCart}=useStore();
+ useEffect(()=>{async function load(){if(supabase){const {data}=await supabase.from("products").select("*").eq("slug",params.slug).eq("active",true).maybeSingle();if(data)setProduct(data as Product);}}load();},[params.slug]);
+ useEffect(()=>{if(product){setSize(product.sizes?.[0]||"One size");setColor(product.colors?.[0]||"Default");}},[product]);
+ if(!product)return <div className="mx-auto max-w-7xl px-5 py-28 text-center"><h1 className="text-3xl font-bold">Piece not found</h1><a href="/shop" className="mt-5 inline-block text-lime">Back to shop</a></div>;
+ return <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-2 md:gap-16"><div className="overflow-hidden bg-panel"><img src={product.image_url} alt={product.name} className="aspect-[4/5] w-full object-cover"/></div><div className="py-4 md:py-12"><p className="eyebrow">{product.category}</p><h1 className="mt-4 text-4xl font-bold uppercase tracking-tight">{product.name}</h1><p className="mt-4 text-xl">৳{product.price.toLocaleString("en-BD")} {product.compare_at_price&&<span className="ml-2 text-sm text-zinc-500 line-through">৳{product.compare_at_price.toLocaleString("en-BD")}</span>}</p><p className="mt-8 max-w-lg text-sm leading-7 text-zinc-400">{product.description}</p><div className="mt-9"><p className="eyebrow mb-3">Choose size</p><div className="flex flex-wrap gap-2">{(product.sizes||["One size"]).map(s=><button key={s} onClick={()=>setSize(s)} className={`border px-4 py-3 text-xs ${size===s?"border-lime bg-lime text-black":"border-line text-zinc-300"}`}>{s}</button>)}</div></div><div className="mt-7"><p className="eyebrow mb-3">Color</p><div className="flex flex-wrap gap-2">{(product.colors||["Default"]).map(c=><button key={c} onClick={()=>setColor(c)} className={`border px-4 py-3 text-xs ${color===c?"border-lime text-lime":"border-line text-zinc-300"}`}>{c}</button>)}</div></div><button disabled={product.stock<1} onClick={()=>{addToCart(product,size,color);setMessage("Added to your bag.");}} className="btn mt-9 w-full disabled:opacity-40"><ShoppingBag size={16}/> {product.stock<1?"Sold out":"Add to bag"}</button>{message&&<p className="mt-3 text-sm text-lime">{message}</p>}<p className="mt-6 border-t border-line pt-5 text-xs leading-6 text-zinc-500">Cash on Delivery available. Digital payment options are subject to gateway activation. Product availability may change.</p></div></div>;
+}
